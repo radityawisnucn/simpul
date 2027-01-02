@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:simpul/core/design/knot_loader.dart';
 import 'package:simpul/core/design/simpul_theme.dart';
@@ -100,21 +102,85 @@ void main() {
   testWidgets('the knot ties itself, and holds still with Reduce Motion', (
     tester,
   ) async {
-    await _show(tester, const KnotLoader());
-    expect(tester.hasRunningAnimations, isTrue);
-    await _show(tester, const KnotLoader(), still: true);
+    await _show(tester, const RepaintBoundary(child: KnotLoader(size: 60)));
+    await tester.pump(const Duration(milliseconds: 200));
+    final early = await _pixels(tester, find.byType(KnotLoader));
+    await tester.pump(const Duration(milliseconds: 300));
+    final later = await _pixels(tester, find.byType(KnotLoader));
+    expect(listEquals(early, later), isFalse);
+
+    await _show(
+      tester,
+      const RepaintBoundary(child: KnotLoader(size: 60)),
+      still: true,
+    );
     // Would never settle with a thread that runs.
     await tester.pumpAndSettle();
+    final tied = await _pixels(tester, find.byType(KnotLoader));
+    expect(_drawn(tied), greaterThan(_drawn(early)));
   });
 
-  testWidgets('a bar never leaves its track', (tester) async {
-    for (final value in [-1.0, 0.0, 0.5, 1.0, 3.0]) {
-      await _show(tester, ThreadBar(value));
-      expect(tester.takeException(), isNull);
-      expect(
-        tester.widget<ThreadBar>(find.byType(ThreadBar)).shown,
-        inInclusiveRange(0, 1),
+  testWidgets('a bar is drawn as long as its value, inside its track', (
+    tester,
+  ) async {
+    const ink = Color(0xFFFF0000);
+    Future<int> red(double value) async {
+      await _show(
+        tester,
+        RepaintBoundary(
+          child: ThreadBar(value, color: ink, track: const Color(0xFF0000FF)),
+        ),
       );
+      final p = await _pixels(tester, find.byType(ThreadBar));
+      var n = 0;
+      for (var i = 0; i < p.length; i += 4) {
+        if (p[i] > 200 && p[i + 2] < 50) n++;
+      }
+      return n;
     }
+
+    final none = await red(0);
+    final half = await red(0.5);
+    final all = await red(1);
+    expect(half, greaterThan(none * 2));
+    expect(all, greaterThan(half * 1.5));
+    expect(await red(-1), none);
+    expect(await red(3), all);
   });
+
+  testWidgets('a bar is as wide as there is room, also in a loose column', (
+    tester,
+  ) async {
+    await _show(
+      tester,
+      const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [ThreadBar(0.5)],
+      ),
+    );
+    expect(tester.getSize(find.byType(ThreadBar)), const Size(360, 10));
+  });
+}
+
+/// The RGBA of the [RepaintBoundary] right around [of].
+Future<Uint8List> _pixels(WidgetTester tester, Finder of) async {
+  final box = tester.renderObject<RenderRepaintBoundary>(
+    find.ancestor(of: of, matching: find.byType(RepaintBoundary)).first,
+  );
+  final data = await tester.runAsync(() async {
+    final image = await box.toImage();
+    final bytes = await image.toByteData();
+    image.dispose();
+    return bytes!.buffer.asUint8List();
+  });
+  return data!;
+}
+
+/// How much is drawn: the sum of what is not see-through.
+int _drawn(Uint8List rgba) {
+  var sum = 0;
+  for (var i = 3; i < rgba.length; i += 4) {
+    sum += rgba[i];
+  }
+  return sum;
 }
